@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Admin - CSV Exports</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .admin-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .admin-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .admin-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .admin-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .admin-content {
+            padding: 20px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            border-bottom: 2px solid #e1e5e9;
+            margin-bottom: 20px;
+        }
+
+        .nav-tab {
+            padding: 12px 20px;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .nav-tab:hover {
+            background: #e1e5e9;
+        }
+
+        .nav-tab.active {
+            background: white;
+            border-bottom-color: #667eea;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .export-section {
+            margin-bottom: 30px;
+        }
+
+        .export-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 10px 10px 10px 0;
+            transition: transform 0.2s;
+        }
+
+        .export-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .files-list {
+            margin-top: 20px;
+        }
+
+        .file-item {
+            background: #f8f9fa;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .file-item:hover {
+            background: #e1e5e9;
+            transform: translateX(5px);
+        }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .file-meta {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .download-button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.2s;
+        }
+
+        .download-button:hover {
+            background: #218838;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            border: 1px solid #e1e5e9;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #4caf50;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #f44336;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .admin-container {
+                margin: 0;
+                border-radius: 0;
+            }
+            
+            .nav-tabs {
+                flex-wrap: wrap;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .file-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .download-button {
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <div class="admin-header">
+            <h1>📊 Chatbot Admin Dashboard</h1>
+            <p><span class="status-indicator status-online"></span>System Online • CSV Export Management</p>
+        </div>
+        
+        <div class="admin-content">
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="showTab('exports')">📁 CSV Exports</button>
+                <button class="nav-tab" onclick="showTab('analytics')">📈 Analytics</button>
+                <button class="nav-tab" onclick="showTab('live')">💬 Live Chat</button>
+            </div>
+
+            <!-- CSV Exports Tab -->
+            <div id="exports-tab" class="tab-content active">
+                <div class="export-section">
+                    <h3>📥 Generate CSV Exports</h3>
+                    <p>Export chatbot data for analysis and reporting.</p>
+                    
+                    <button class="export-button" onclick="exportData('sessions')">📋 Export Sessions</button>
+                    <button class="export-button" onclick="exportData('messages')">💬 Export Messages</button>
+                    <button class="export-button" onclick="exportData('analytics')">📊 Export Analytics</button>
+                </div>
+
+                <div class="export-section">
+                    <h3>📁 Available Export Files</h3>
+                    <div id="files-list" class="files-list">
+                        <div class="loading">Loading export files...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="analytics-tab" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-sessions">-</div>
+                        <div class="stat-label">Total Sessions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-messages">-</div>
+                        <div class="stat-label">Total Messages</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="active-sessions">-</div>
+                        <div class="stat-label">Active Sessions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="avg-messages">-</div>
+                        <div class="stat-label">Avg Messages/Session</div>
+                    </div>
+                </div>
+
+                <div class="export-section">
+                    <h3>📈 Intent Distribution</h3>
+                    <div id="intent-stats">
+                        <div class="loading">Loading analytics data...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Chat Tab -->
+            <div id="live-tab" class="tab-content">
+                <div class="export-section">
+                    <h3>💬 Live Chat Interface</h3>
+                    <p>Open the main chatbot interface to interact with users in real-time.</p>
+                    <a href="/" class="export-button">🚀 Open Chat Interface</a>
+                </div>
+
+                <div class="export-section">
+                    <h3>🔧 System Status</h3>
+                    <div id="system-status">
+                        <div class="loading">Checking system status...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 20px; text-align: center;">
+            <a href="/" class="back-link">← Back to Chat Interface</a>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'exports';
+
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            currentTab = tabName;
+
+            // Load tab-specific data
+            if (tabName === 'exports') {
+                loadExports();
+            } else if (tabName === 'analytics') {
+                loadAnalytics();
+            } else if (tabName === 'live') {
+                loadSystemStatus();
+            }
+        }
+
+        async function exportData(type) {
+            try {
+                const button = event.target;
+                const originalText = button.textContent;
+                button.textContent = '⏳ Exporting...';
+                button.disabled = true;
+
+                const response = await fetch(`/export/${type}`);
+                const blob = await response.blob();
+                
+                // Create download link
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${type}_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+
+                button.textContent = originalText;
+                button.disabled = false;
+
+                // Refresh files list
+                if (currentTab === 'exports') {
+                    loadExports();
+                }
+
+            } catch (error) {
+                console.error('Export failed:', error);
+                button.textContent = originalText;
+                button.disabled = false;
+                alert('Export failed. Please try again.');
+            }
+        }
+
+        async function loadExports() {
+            try {
+                const response = await fetch('/exports');
+                const data = await response.json();
+                
+                const filesList = document.getElementById('files-list');
+                
+                if (data.files.length === 0) {
+                    filesList.innerHTML = '<p>No export files available yet.</p>';
+                    return;
+                }
+
+                filesList.innerHTML = data.files.map(file => `
+                    <div class="file-item">
+                        <div class="file-info">
+                            <div class="file-name">${file.filename}</div>
+                            <div class="file-meta">
+                                Size: ${(file.size / 1024).toFixed(1)} KB • 
+                                Created: ${new Date(file.created_at).toLocaleString()}
+                            </div>
+                        </div>
+                        <a href="${file.download_url}" class="download-button">⬇ Download</a>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                document.getElementById('files-list').innerHTML = 
+                    '<div class="error">Failed to load export files.</div>';
+            }
+        }
+
+        async function loadAnalytics() {
+            try {
+                // Load basic stats from sessions
+                const sessionsResponse = await fetch('/exports');
+                const sessionsData = await sessionsResponse.json();
+                
+                // Calculate stats
+                let totalSessions = 0;
+                let totalMessages = 0;
+                
+                for (const file of sessionsData.files) {
+                    if (file.filename.includes('sessions')) {
+                        totalSessions++;
+                    }
+                }
+
+                document.getElementById('total-sessions').textContent = totalSessions;
+                document.getElementById('total-messages').textContent = 'Loading...';
+                document.getElementById('active-sessions').textContent = '0';
+                document.getElementById('avg-messages').textContent = '0';
+
+                // Load intent distribution
+                const analyticsResponse = await fetch('/export/analytics');
+                const analyticsBlob = await analyticsResponse.blob();
+                const analyticsText = await analyticsBlob.text();
+                
+                const intentStats = parseIntentStats(analyticsText);
+                displayIntentStats(intentStats);
+
+            } catch (error) {
+                document.getElementById('intent-stats').innerHTML = 
+                    '<div class="error">Failed to load analytics data.</div>';
+            }
+        }
+
+        function parseIntentStats(csvText) {
+            const lines = csvText.split('\n');
+            const stats = {};
+            
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line) {
+                    const [metric, value] = line.split(',');
+                    if (metric && metric.startsWith('intent_')) {
+                        const intent = metric.replace('intent_', '');
+                        stats[intent] = parseInt(value);
+                    }
+                }
+            }
+            
+            return stats;
+        }
+
+        function displayIntentStats(stats) {
+            const intentStatsDiv = document.getElementById('intent-stats');
+            
+            if (Object.keys(stats).length === 0) {
+                intentStatsDiv.innerHTML = '<p>No intent data available yet.</p>';
+                return;
+            }
+
+            const totalIntents = Object.values(stats).reduce((a, b) => a + b, 0);
+            
+            intentStatsDiv.innerHTML = Object.entries(stats)
+                .sort((a, b) => b[1] - a[1])
+                .map(([intent, count]) => {
+                    const percentage = ((count / totalIntents) * 100).toFixed(1);
+                    return `
+                        <div style="margin-bottom: 10px; padding: 10px; background: #f8f9fa; border-radius: 8px;">
+                            <strong>${intent}:</strong> ${count} messages (${percentage}%)
+                            <div style="background: #e1e5e9; height: 8px; border-radius: 4px; margin-top: 5px; width: ${percentage}%;"></div>
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        async function loadSystemStatus() {
+            try {
+                const response = await fetch('/health');
+                const status = await response.json();
+                
+                const statusDiv = document.getElementById('system-status');
+                statusDiv.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div style="padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                            <strong>API Status:</strong> ${status.status}
+                        </div>
+                        <div style="padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                            <strong>Services:</strong> ${Object.entries(status.services).map(([key, value]) => `${key}: ${value}`).join(', ')}
+                        </div>
+                        <div style="padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                            <strong>Response Time:</strong> ${status.response_time_ms}ms
+                        </div>
+                        <div style="padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                            <strong>Database:</strong> ${status.database_connected ? 'Connected' : 'Disconnected'}
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('system-status').innerHTML = 
+                    '<div class="error">Failed to load system status.</div>';
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadExports();
+        });
+    </script>
+</body>
+</html>
